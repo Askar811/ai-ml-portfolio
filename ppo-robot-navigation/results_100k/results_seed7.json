@@ -1,0 +1,54 @@
+{
+  "seed": 7,
+  "train_steps": 100000,
+  "evaluation_episodes": 300,
+  "ppo": {
+    "success_rate": 0.9866666666666667,
+    "mean_steps": 5.373333333333333,
+    "mean_collisions": 0.11666666666666667,
+    "mean_return": 3.2877333333333336
+  },
+  "random": {
+    "success_rate": 0.23666666666666666,
+    "mean_steps": 29.816666666666666,
+    "mean_collisions": 8.9,
+    "mean_return": -2.164666666666667
+  },
+  "environment": {
+    "grid": "7x7",
+    "obstacles": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        2
+      ],
+      [
+        5,
+        4
+      ]
+    ],
+    "max_episode_steps": 35,
+    "observation_dim": 10,
+    "action_count": 4
+  },
+  "note": "One training seed and one held-out evaluation seed; exploratory demonstration, not statistical proof."
+}
