@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#04070a;
+    --panel:rgba(8,20,24,0.55);
+    --panel-border:rgba(35,229,255,0.22);
+    --cyan:#2be6ff;
+    --cyan-dim:#0d7f96;
+    --cyan-glow:rgba(43,230,255,0.55);
+    --amber:#ffb62e;
+    --text:#d9f7ff;
+    --muted:#5b7f88;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:var(--bg); color:var(--text); overflow:hidden;
+    font-family:'Share Tech Mono', monospace;
+    background-image:
+      linear-gradient(rgba(43,230,255,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(43,230,255,0.05) 1px, transparent 1px);
+    background-size:38px 38px;
+    position:relative;
+  }
+  body::before{ /* vignette */
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:5;
+    background:radial-gradient(ellipse at 50% 40%, transparent 40%, #04070a 96%);
+  }
+  body::after{ /* scanline drift */
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:6; opacity:0.35;
+    background:repeating-linear-gradient(0deg, rgba(43,230,255,0.035) 0px, transparent 2px, transparent 4px);
+    animation:scan-drift 9s linear infinite;
+  }
+  @keyframes scan-drift{ 0%{ background-position-y:0; } 100%{ background-position-y:400px; } }
+
+  .hud-corner{ position:fixed; width:46px; height:46px; border:2px solid var(--cyan-dim); z-index:7; opacity:0.8; }
+  .hud-corner.tl{ top:14px; left:14px; border-right:none; border-bottom:none; }
+  .hud-corner.tr{ top:14px; right:14px; border-left:none; border-bottom:none; }
+  .hud-corner.bl{ bottom:14px; left:14px; border-right:none; border-top:none; }
+  .hud-corner.br{ bottom:14px; right:14px; border-left:none; border-top:none; }
+
+  /* ---------- Top bar ---------- */
+  header{
+    position:relative; z-index:8; display:flex; justify-content:space-between; align-items:flex-start;
+    padding:22px 40px 0;
+  }
+  .brand{ line-height:1.1; }
+  .brand h1{
+    margin:0; font-family:'Orbitron', sans-serif; font-weight:900; font-size:22px; letter-spacing:8px;
+    color:var(--cyan); text-shadow:0 0 14px var(--cyan-glow);
+  }
+  .brand .sub{ font-size:10px; letter-spacing:3px; color:var(--muted); margin-top:4px; }
+  #statusLine{ font-size:11px; letter-spacing:2px; color:var(--amber); margin-top:8px; text-transform:uppercase; }
+
+  .readouts{ text-align:right; font-size:11px; color:var(--cyan-dim); letter-spacing:1px; line-height:1.7; }
+  .readouts .clock{ font-family:'Orbitron', sans-serif; font-size:20px; color:var(--cyan); letter-spacing:2px; text-shadow:0 0 10px var(--cyan-glow); }
+  .readouts .date{ font-size:10px; color:var(--muted); letter-spacing:2px; }
+  .readouts .stat{ color:var(--cyan-dim); }
+  .readouts .stat b{ color:var(--cyan); font-weight:normal; }
+
+  /* ---------- Reactor core ---------- */
+  #reactor-stage{
+    position:relative; z-index:8; height:34vh; display:flex; align-items:center; justify-content:center;
+  }
+  .ring{ position:absolute; border-radius:50%; }
+  .ring-outer{
+    width:210px; height:210px; border:1px solid rgba(43,230,255,0.25);
+    border-top-color:var(--cyan); border-bottom-color:var(--cyan);
+    animation:spin 14s linear infinite;
+  }
+  .ring-mid{
+    width:170px; height:170px; border:1px dashed rgba(43,230,255,0.35);
+    animation:spin-rev 10s linear infinite;
+  }
+  .ring-ticks{
+    width:250px; height:250px;
+    background:repeating-conic-gradient(rgba(43,230,255,0.5) 0deg 1.2deg, transparent 1.2deg 9deg);
+    -webkit-mask:radial-gradient(circle, transparent 122px, #000 124px, #000 128px, transparent 130px);
+    mask:radial-gradient(circle, transparent 122px, #000 124px, #000 128px, transparent 130px);
+    animation:spin 40s linear infinite;
+    opacity:0.7;
+  }
+  @keyframes spin{ from{ transform:rotate(0); } to{ transform:rotate(360deg); } }
+  @keyframes spin-rev{ from{ transform:rotate(0); } to{ transform:rotate(-360deg); } }
+
+  #core{
+    position:relative; width:74px; height:74px; border-radius:50%;
+    background:radial-gradient(circle at 38% 32%, #eafeff, var(--cyan) 45%, #063842 100%);
+    box-shadow:0 0 24px 6px var(--cyan-glow), 0 0 70px 16px rgba(43,230,255,0.2);
+    transition:transform 0.12s ease-out, box-shadow 0.3s ease;
+    animation:breathe 3.6s ease-in-out infinite;
+  }
+  @keyframes breathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.07); } }
+
+  body[data-state="listening"] #core{
+    animation:listen-pulse 1s ease-in-out infinite;
+    box-shadow:0 0 34px 10px rgba(43,230,255,0.8), 0 0 90px 20px rgba(43,230,255,0.3);
+  }
+  @keyframes listen-pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.2);} }
+  body[data-state="listening"] .ring-outer, body[data-state="listening"] .ring-mid{ animation-duration:3s; }
+
+  body[data-state="thinking"] #core{
+    animation:think 1.2s ease-in-out infinite;
+    box-shadow:0 0 24px 6px rgba(255,182,46,0.55), 0 0 60px 14px rgba(255,182,46,0.2);
+    background:radial-gradient(circle at 38% 32%, #fff3d9, var(--amber) 45%, #5a3d05 100%);
+  }
+  @keyframes think{ 0%,100%{ transform:scale(0.93); filter:brightness(0.9);} 50%{ transform:scale(1.05); filter:brightness(1.2);} }
+
+  body[data-state="speaking"] #core{ box-shadow:0 0 36px 12px rgba(43,230,255,0.85), 0 0 100px 24px rgba(43,230,255,0.3); }
+  #core.beat{ transform:scale(1.24) !important; }
+
+  /* ---------- Terminal log ---------- */
+  #chat{
+    position:relative; z-index:8; flex:1; overflow-y:auto; max-width:760px; margin:0 auto;
+    padding:6px 24px 10px; display:flex; flex-direction:column; gap:8px; font-size:13px;
+  }
+  .line{ display:flex; gap:10px; }
+  .line .tag{ color:var(--cyan-dim); flex-shrink:0; letter-spacing:1px; }
+  .line.user .tag{ color:var(--amber); }
+  .line .content{ color:var(--text); line-height:1.5; white-space:pre-wrap; }
+
+  /* ---------- Input console ---------- */
+  footer{
+    position:relative; z-index:8; padding:12px 24px 20px; max-width:760px; margin:0 auto; width:100%;
+    display:flex; gap:12px; align-items:center;
+  }
+  .prompt-caret{ color:var(--cyan); font-size:16px; }
+  #textInput{
+    flex:1; background:rgba(8,20,24,0.6); border:1px solid var(--panel-border); color:var(--text);
+    padding:11px 14px; font-family:'Share Tech Mono', monospace; font-size:13.5px; outline:none; letter-spacing:0.5px;
+  }
+  #textInput:focus{ border-color:var(--cyan); box-shadow:0 0 10px rgba(43,230,255,0.25); }
+  button.hudbtn{
+    background:transparent; border:1px solid var(--cyan-dim); color:var(--cyan);
+    font-family:'Orbitron', sans-serif; font-size:10px; letter-spacing:2px; padding:11px 16px; cursor:pointer;
+    transition:all .15s;
+  }
+  button.hudbtn:hover{ background:rgba(43,230,255,0.1); border-color:var(--cyan); }
+  button.hudbtn.listening{ background:var(--cyan); color:#04070a; }
+
+  #main{ position:relative; z-index:8; display:flex; flex-direction:column; height:calc(100vh - 96px); }
+  ::-webkit-scrollbar{ width:5px; } ::-webkit-scrollbar-thumb{ background:var(--cyan-dim); }
+
+  @media (max-width:640px){
+    header{ padding:16px 18px 0; }
+    .brand h1{ font-size:16px; letter-spacing:5px; }
+    .readouts{ display:none; }
+    #reactor-stage{ height:24vh; }
+    .ring-ticks{ width:180px; height:180px; }
+    .ring-outer{ width:150px; height:150px; }
+    .ring-mid{ width:120px; height:120px; }
+  }
+</style>
+</head>
+<body data-state="idle">
+
+<div class="hud-corner tl"></div>
+<div class="hud-corner tr"></div>
+<div class="hud-corner bl"></div>
+<div class="hud-corner br"></div>
+
+<header>
+  <div class="brand">
+    <h1>J.A.R.V.I.S.</h1>
+    <div class="sub">LOCAL INTELLIGENCE &middot; NO CLOUD &middot; NO KEY</div>
+    <div id="statusLine">STANDBY</div>
+  </div>
+  <div class="readouts">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="dateLine">-- --- ----</div>
+    <div class="stat" id="cpuStat">CORES &nbsp;<b>--</b></div>
+    <div class="stat" id="memStat">MEM &nbsp;<b>--</b></div>
+    <div class="stat" id="netStat">LINK &nbsp;<b>--</b></div>
+  </div>
+</header>
+
+<div id="main">
+  <div id="reactor-stage">
+    <div class="ring ring-ticks"></div>
+    <div class="ring ring-outer"></div>
+    <div class="ring ring-mid"></div>
+    <div id="core"></div>
+  </div>
+
+  <div id="chat"></div>
+
+  <footer>
+    <span class="prompt-caret">&gt;</span>
+    <input id="textInput" type="text" placeholder="ENTER COMMAND..." autocomplete="off">
+    <button id="micBtn" class="hudbtn" title="Speak">VOICE</button>
+    <button id="sendBtn" class="hudbtn" title="Send">SEND</button>
+  </footer>
+</div>
+
+<script>
+const chatEl = document.getElementById('chat');
+const micBtn = document.getElementById('micBtn');
+const sendBtn = document.getElementById('sendBtn');
+const textInput = document.getElementById('textInput');
+const statusLine = document.getElementById('statusLine');
+const core = document.getElementById('core');
+
+let history = [];
+let autoListen = false;
+
+function setState(state, label){
+  document.body.setAttribute('data-state', state);
+  statusLine.textContent = label;
+}
+
+function addLine(role, text){
+  const row = document.createElement('div');
+  row.className = 'line ' + (role === 'user' ? 'user' : 'ai');
+  const tag = document.createElement('span');
+  tag.className = 'tag';
+  tag.textContent = role === 'user' ? '> YOU' : '> JARVIS';
+  const content = document.createElement('span');
+  content.className = 'content';
+  content.textContent = text;
+  row.appendChild(tag);
+  row.appendChild(content);
+  chatEl.appendChild(row);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function beat(){
+  core.classList.add('beat');
+  setTimeout(() => core.classList.remove('beat'), 130);
+}
+
+function speak(text){
+  if(!('speechSynthesis' in window)){ setState('idle', 'STANDBY'); return; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.02; u.pitch = 0.95;
+  const voices = speechSynthesis.getVoices();
+  const preferred = voices.find(v => /male|daniel|david/i.test(v.name));
+  if(preferred) u.voice = preferred;
+
+  setState('speaking', 'RESPONDING');
+  const beatInterval = setInterval(beat, 420);
+  u.onboundary = () => beat();
+  u.onend = () => { clearInterval(beatInterval); setState('idle', 'STANDBY'); if(autoListen) startListening(); };
+  u.onerror = () => { clearInterval(beatInterval); setState('idle', 'STANDBY'); };
+  window.speechSynthesis.speak(u);
+}
+
+async function sendMessage(text){
+  if(!text.trim()) return;
+  addLine('user', text);
+  history.push({role:'user', content:text});
+  textInput.value = '';
+  setState('thinking', 'PROCESSING');
+
+  try{
+    const res = await fetch('/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({message:text, history: history.slice(-10)})
+    });
+    const data = await res.json();
+    addLine('ai', data.reply);
+    history.push({role:'assistant', content:data.reply});
+    speak(data.reply);
+  }catch(e){
+    addLine('ai', 'CONNECTION LOST - server unreachable.');
+    setState('idle', 'ERROR');
+  }
+}
+
+sendBtn.onclick = () => sendMessage(textInput.value);
+textInput.addEventListener('keydown', e => { if(e.key === 'Enter') sendMessage(textInput.value); });
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+if(SpeechRecognition){
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.lang = 'en-US';
+  recognition.onstart = () => { micBtn.classList.add('listening'); setState('listening', 'LISTENING'); };
+  recognition.onerror = (e) => { micBtn.classList.remove('listening'); setState('idle', 'MIC ERROR'); autoListen = false; };
+  recognition.onend = () => { micBtn.classList.remove('listening'); };
+  recognition.onresult = (e) => { sendMessage(e.results[0][0].transcript); };
+} else {
+  micBtn.title = 'Speech recognition not supported (use Chrome)';
+}
+
+function startListening(){ if(recognition){ try{ recognition.start(); } catch(e){} } }
+
+micBtn.onclick = () => {
+  if(!recognition){ setState('idle', 'VOICE UNSUPPORTED'); return; }
+  autoListen = !autoListen;
+  if(autoListen){ startListening(); }
+  else { recognition.stop(); setState('idle', 'STANDBY'); }
+};
+
+// --- Live readouts: clock, date, and real device stats where the browser exposes them ---
+function tick(){
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-GB');
+  document.getElementById('dateLine').textContent = now.toLocaleDateString('en-US', { day:'2-digit', month:'short', year:'numeric', weekday:'short' }).toUpperCase();
+}
+tick();
+setInterval(tick, 1000);
+
+document.getElementById('cpuStat').innerHTML = 'CORES &nbsp;<b>' + (navigator.hardwareConcurrency || 'â€”') + '</b>';
+document.getElementById('memStat').innerHTML = 'MEM &nbsp;<b>' + (navigator.deviceMemory ? navigator.deviceMemory + 'GB' : 'â€”') + '</b>';
+function updateNet(){
+  document.getElementById('netStat').innerHTML = 'LINK &nbsp;<b>' + (navigator.onLine ? 'ONLINE' : 'OFFLINE') + '</b>';
+}
+updateNet();
+window.addEventListener('online', updateNet);
+window.addEventListener('offline', updateNet);
+
+addLine('ai', 'Systems online. Say the word, or type a command.');
+</script>
+</body>
+</html>
+
